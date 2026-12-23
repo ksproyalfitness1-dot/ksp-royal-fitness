@@ -1,13 +1,17 @@
 
 // ======================================================
-// KSP ROYAL FITNESS - PT SALES MANAGEMENT WEBSITE
-// Supabase configuration
+// KSP ROYAL FITNESS - PT MANAGEMENT SYSTEM
+// COMPLETE JAVASCRIPT
 // ======================================================
 
+// SUPABASE CONFIGURATION - DECLARE ONLY ONCE
 const SUPABASE_URL = "https://tcpbywyrefsqhdpbwphk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_30Gg87ijNGOjgR2dGhf5AA_AVwkTByA";
 
-// Create Supabase client ONCE
+if (!window.supabase) {
+  throw new Error("Supabase library not loaded. Check the Supabase CDN script.");
+}
+
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
@@ -28,17 +32,15 @@ let memberships = [];
 let payments = [];
 let trainers = [];
 
-
 // ======================================================
 // HELPER FUNCTIONS
 // ======================================================
 
 function today() {
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
 
@@ -53,9 +55,7 @@ function safe(value) {
 }
 
 function money(value) {
-  return "₹" + Number(value || 0).toLocaleString("en-IN", {
-    maximumFractionDigits: 2
-  });
+  return "₹" + Number(value || 0).toLocaleString("en-IN");
 }
 
 function showError(error) {
@@ -63,10 +63,15 @@ function showError(error) {
   alert(error?.message || "Something went wrong.");
 }
 
-function setMessage(text, isError = true) {
-  if (!message) return;
-  message.textContent = text;
-  message.style.color = isError ? "red" : "green";
+function setMessage(text, error = true) {
+  if (message) {
+    message.textContent = text;
+    message.style.color = error ? "red" : "green";
+  }
+}
+
+function isTrainer() {
+  return String(currentProfile?.role || "").toLowerCase() === "trainer";
 }
 
 function isManager() {
@@ -75,18 +80,13 @@ function isManager() {
   );
 }
 
-function isTrainer() {
-  return String(currentProfile?.role || "").toLowerCase() === "trainer";
+function getCustomer(id) {
+  return customers.find(c => c.id === id);
 }
 
-function getCustomer(customerId) {
-  return customers.find(c => c.id === customerId);
+function getPackage(id) {
+  return packages.find(p => p.id === id);
 }
-
-function getPackage(packageId) {
-  return packages.find(p => p.id === packageId);
-}
-
 
 // ======================================================
 // LOGIN
@@ -95,27 +95,23 @@ function getPackage(packageId) {
 const loginForm = document.getElementById("loginForm");
 
 if (!loginForm) {
-  console.error("Login form not found. Check your HTML ID: loginForm");
+  console.error("Login form not found. Check id='loginForm'.");
 } else {
   loginForm.addEventListener("submit", async event => {
     event.preventDefault();
 
-    if (loginButton) {
-      loginButton.disabled = true;
-      loginButton.textContent = "Signing in...";
-    }
-
+    loginButton.disabled = true;
+    loginButton.textContent = "Signing in...";
     setMessage("");
 
     try {
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
 
-      const { data, error } =
-        await supabaseClient.auth.signInWithPassword({
-          email,
-          password
-        });
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
 
       if (error) throw error;
 
@@ -132,7 +128,7 @@ if (!loginForm) {
 
       currentProfile = profile;
 
-      const role = String(currentProfile.role || "").toLowerCase();
+      const role = String(profile.role || "").toLowerCase();
 
       if (!["admin", "manager", "trainer"].includes(role)) {
         throw new Error("Your account does not have dashboard access.");
@@ -140,12 +136,8 @@ if (!loginForm) {
 
       loginForm.style.display = "none";
 
-      const loginTitle = document.querySelector("#login .section-title");
-
-      if (loginTitle) {
-        loginTitle.textContent =
-          "Welcome, " + currentProfile.full_name;
-      }
+      const title = document.querySelector("#login .section-title");
+      if (title) title.textContent = "Welcome, " + profile.full_name;
 
       createDashboard();
       await loadDashboard();
@@ -154,29 +146,24 @@ if (!loginForm) {
       setMessage(error.message || "Login failed.");
       console.error("Login error:", error);
 
-      // Sign out if authentication succeeded but profile/access failed.
-      if (currentUser && !currentProfile) {
-        await supabaseClient.auth.signOut();
-        currentUser = null;
-      }
+      await supabaseClient.auth.signOut();
+      currentUser = null;
+      currentProfile = null;
 
     } finally {
-      if (loginButton) {
-        loginButton.disabled = false;
-        loginButton.textContent = "Login";
-      }
+      loginButton.disabled = false;
+      loginButton.textContent = "Login";
     }
   });
 }
-
 
 // ======================================================
 // CREATE DASHBOARD
 // ======================================================
 
 function createDashboard() {
-  const existing = document.getElementById("ptDashboard");
-  if (existing) existing.remove();
+  const oldDashboard = document.getElementById("ptDashboard");
+  if (oldDashboard) oldDashboard.remove();
 
   const section = document.createElement("section");
   section.id = "ptDashboard";
@@ -194,17 +181,14 @@ function createDashboard() {
         <h3>Total Customers</h3>
         <h2 id="totalCustomers">0</h2>
       </div>
-
       <div class="card">
         <h3>Active Memberships</h3>
         <h2 id="activeMemberships">0</h2>
       </div>
-
       <div class="card">
         <h3>Total Collections</h3>
         <h2 id="totalCollections">₹0</h2>
       </div>
-
       <div class="card">
         <h3>Pending Payments</h3>
         <h2 id="pendingPayments">₹0</h2>
@@ -214,7 +198,6 @@ function createDashboard() {
     ${isManager() ? `
       <div class="card" style="margin-top:25px">
         <h2>Register New Customer</h2>
-
         <form id="customerForm">
           <label>Customer Name</label>
           <input id="customerName" required>
@@ -234,7 +217,6 @@ function createDashboard() {
 
       <div class="card" style="margin-top:25px">
         <h2>Sell PT Package</h2>
-
         <form id="saleForm">
           <label>Select Customer</label>
           <select id="saleCustomer" required></select>
@@ -248,7 +230,7 @@ function createDashboard() {
           </select>
 
           <label>Start Date</label>
-          <input type="date" id="saleDate" value="${today()}" required>
+          <input type="date" id="saleDate" required>
 
           <label>Payment Status</label>
           <select id="salePayment" required>
@@ -263,13 +245,12 @@ function createDashboard() {
 
     <div class="card" style="margin-top:25px">
       <h2>Record Training Session</h2>
-
       <form id="sessionForm">
         <label>Customer / Membership</label>
         <select id="sessionMembership" required></select>
 
         <label>Session Date</label>
-        <input type="date" id="sessionDate" value="${today()}" required>
+        <input type="date" id="sessionDate" required>
 
         <label>Session Status</label>
         <select id="sessionStatus">
@@ -302,7 +283,15 @@ function createDashboard() {
 
   document.querySelector("#login").after(section);
 
-  document.getElementById("logoutBtn").addEventListener("click", logout);
+  // SET DATE AFTER HTML IS CREATED
+  const saleDate = document.getElementById("saleDate");
+  const sessionDate = document.getElementById("sessionDate");
+
+  if (saleDate) saleDate.value = today();
+  if (sessionDate) sessionDate.value = today();
+
+  document.getElementById("logoutBtn")
+    .addEventListener("click", logout);
 
   document.getElementById("sessionForm")
     .addEventListener("submit", saveSession);
@@ -315,7 +304,6 @@ function createDashboard() {
       .addEventListener("submit", saveSale);
   }
 }
-
 
 // ======================================================
 // LOGOUT
@@ -332,63 +320,50 @@ async function logout() {
   location.reload();
 }
 
-
 // ======================================================
-// LOAD DASHBOARD DATA
+// LOAD DASHBOARD
 // ======================================================
 
 async function loadDashboard() {
   try {
-    const [
-      customerResult,
-      packageResult,
-      membershipResult,
-      paymentResult
-    ] = await Promise.all([
-      supabaseClient
-        .from("customers")
+    const results = await Promise.all([
+      supabaseClient.from("customers")
         .select("*")
         .order("created_at", { ascending: false }),
 
-      supabaseClient
-        .from("packages")
+      supabaseClient.from("packages")
         .select("*")
         .eq("active", true),
 
-      supabaseClient
-        .from("memberships")
+      supabaseClient.from("memberships")
         .select("*")
         .order("created_at", { ascending: false }),
 
-      supabaseClient
-        .from("payments")
+      supabaseClient.from("payments")
         .select("*")
         .order("created_at", { ascending: false })
     ]);
 
-    if (customerResult.error) throw customerResult.error;
-    if (packageResult.error) throw packageResult.error;
-    if (membershipResult.error) throw membershipResult.error;
-    if (paymentResult.error) throw paymentResult.error;
+    for (const result of results) {
+      if (result.error) throw result.error;
+    }
 
-    customers = customerResult.data || [];
-    packages = packageResult.data || [];
-    memberships = membershipResult.data || [];
-    payments = paymentResult.data || [];
+    customers = results[0].data || [];
+    packages = results[1].data || [];
+    memberships = results[2].data || [];
+    payments = results[3].data || [];
 
-    // Trainers are needed only for manager sales.
     if (isManager()) {
-      const trainerResult = await supabaseClient
+      const result = await supabaseClient
         .from("profiles")
         .select("id,full_name")
         .eq("role", "trainer");
 
-      if (trainerResult.error) throw trainerResult.error;
+      if (result.error) throw result.error;
 
-      trainers = trainerResult.data || [];
+      trainers = result.data || [];
     }
 
-    // Dashboard totals
     document.getElementById("totalCustomers").textContent =
       customers.length;
 
@@ -405,10 +380,9 @@ async function loadDashboard() {
         .filter(p => p.status === "pending")
         .reduce((sum, p) => sum + Number(p.amount || 0), 0));
 
-    // Manager form dropdowns
     if (isManager()) {
       document.getElementById("saleCustomer").innerHTML =
-        `<option value="">Select customer</option>` +
+        '<option value="">Select customer</option>' +
         customers.map(c => `
           <option value="${safe(c.id)}">
             ${safe(c.full_name)} - ${safe(c.mobile)}
@@ -416,7 +390,7 @@ async function loadDashboard() {
         `).join("");
 
       document.getElementById("salePackage").innerHTML =
-        `<option value="">Select package</option>` +
+        '<option value="">Select package</option>' +
         packages.map(p => `
           <option value="${safe(p.id)}">
             ${safe(p.name)} - ${money(p.price)}
@@ -425,15 +399,12 @@ async function loadDashboard() {
         `).join("");
 
       document.getElementById("saleTrainer").innerHTML =
-        `<option value="">No trainer assigned</option>` +
+        '<option value="">No trainer assigned</option>' +
         trainers.map(t => `
-          <option value="${safe(t.id)}">
-            ${safe(t.full_name)}
-          </option>
+          <option value="${safe(t.id)}">${safe(t.full_name)}</option>
         `).join("");
     }
 
-    // Training session dropdown
     const activeMemberships = memberships.filter(m =>
       m.status === "active" &&
       (!isTrainer() || m.trainer_id === currentUser.id)
@@ -444,17 +415,19 @@ async function loadDashboard() {
         const customer = getCustomer(m.customer_id);
         const pkg = getPackage(m.package_id);
 
-        const countResult = await supabaseClient
+        const result = await supabaseClient
           .from("training_sessions")
           .select("id", { count: "exact", head: true })
           .eq("membership_id", m.id)
           .eq("status", "completed");
 
-        if (countResult.error) throw countResult.error;
+        if (result.error) throw result.error;
 
-        const used = countResult.count || 0;
-        const allowed = Number(m.sessions_allowed || 0);
-        const remaining = Math.max(0, allowed - used);
+        const completed = result.count || 0;
+        const remaining = Math.max(
+          0,
+          Number(m.sessions_allowed || 0) - completed
+        );
 
         return {
           id: m.id,
@@ -464,7 +437,7 @@ async function loadDashboard() {
     );
 
     document.getElementById("sessionMembership").innerHTML =
-      `<option value="">Select membership</option>` +
+      '<option value="">Select membership</option>' +
       membershipOptions.map(m => `
         <option value="${safe(m.id)}">${safe(m.label)}</option>
       `).join("");
@@ -472,11 +445,10 @@ async function loadDashboard() {
     await showRecords();
 
   } catch (error) {
-    console.error("Dashboard loading error:", error);
+    console.error("Dashboard error:", error);
     showError(error);
   }
 }
-
 
 // ======================================================
 // SAVE CUSTOMER
@@ -489,18 +461,11 @@ async function saveCustomer(event) {
   if (button) button.disabled = true;
 
   try {
-    const name = document.getElementById("customerName").value.trim();
-    const mobile = document.getElementById("customerMobile").value.trim();
-
-    if (!name || !mobile) {
-      throw new Error("Customer name and mobile number are required.");
-    }
-
     const { error } = await supabaseClient
       .from("customers")
       .insert({
-        full_name: name,
-        mobile,
+        full_name: document.getElementById("customerName").value.trim(),
+        mobile: document.getElementById("customerMobile").value.trim(),
         email: document.getElementById("customerEmail").value.trim() || null,
         notes: document.getElementById("customerNotes").value.trim() || null,
         created_by: currentUser.id
@@ -509,7 +474,6 @@ async function saveCustomer(event) {
     if (error) throw error;
 
     alert("Customer registered successfully!");
-
     event.target.reset();
     await loadDashboard();
 
@@ -519,7 +483,6 @@ async function saveCustomer(event) {
     if (button) button.disabled = false;
   }
 }
-
 
 // ======================================================
 // SAVE PT SALE
@@ -544,9 +507,8 @@ async function saveSale(event) {
       throw new Error("Please select customer, package and start date.");
     }
 
-    const durationDays = Number(pkg.duration_days || 30);
     const end = new Date(startDate + "T12:00:00");
-    end.setDate(end.getDate() + durationDays);
+    end.setDate(end.getDate() + Number(pkg.duration_days || 30));
 
     const endDate = [
       end.getFullYear(),
@@ -554,7 +516,6 @@ async function saveSale(event) {
       String(end.getDate()).padStart(2, "0")
     ].join("-");
 
-    // Create membership
     const { data: membership, error: membershipError } =
       await supabaseClient
         .from("memberships")
@@ -572,24 +533,22 @@ async function saveSale(event) {
 
     if (membershipError) throw membershipError;
 
-    // Create payment
-    const { error: paymentError } =
-      await supabaseClient
-        .from("payments")
-        .insert({
-          customer_id: customerId,
-          membership_id: membership.id,
-          gateway: "manual",
-          amount: Number(pkg.price),
-          status: paymentStatus,
-          paid_at: paymentStatus === "paid"
-            ? new Date().toISOString()
-            : null
-        });
+    const { error: paymentError } = await supabaseClient
+      .from("payments")
+      .insert({
+        customer_id: customerId,
+        membership_id: membership.id,
+        gateway: "manual",
+        amount: Number(pkg.price),
+        status: paymentStatus,
+        paid_at: paymentStatus === "paid"
+          ? new Date().toISOString()
+          : null
+      });
 
     if (paymentError) {
       alert(
-        "Membership was created, but payment could not be saved: " +
+        "Membership saved, but payment failed: " +
         paymentError.message
       );
       return;
@@ -598,6 +557,8 @@ async function saveSale(event) {
     alert("PT sale recorded successfully!");
 
     event.target.reset();
+
+    // Restore today's date after reset
     document.getElementById("saleDate").value = today();
 
     await loadDashboard();
@@ -608,7 +569,6 @@ async function saveSale(event) {
     if (button) button.disabled = false;
   }
 }
-
 
 // ======================================================
 // SAVE TRAINING SESSION
@@ -631,7 +591,7 @@ async function saveSession(event) {
     }
 
     if (isTrainer() && membership.trainer_id !== currentUser.id) {
-      throw new Error("You can only record sessions for your assigned customers.");
+      throw new Error("You can only record your assigned customers.");
     }
 
     const countResult = await supabaseClient
@@ -644,11 +604,10 @@ async function saveSession(event) {
 
     const completed = countResult.count || 0;
     const allowed = Number(membership.sessions_allowed || 0);
-
     const status = document.getElementById("sessionStatus").value;
 
     if (status === "completed" && completed >= allowed) {
-      throw new Error("This membership has no remaining sessions.");
+      throw new Error("No remaining sessions in this membership.");
     }
 
     const { error } = await supabaseClient
@@ -678,18 +637,18 @@ async function saveSession(event) {
   }
 }
 
-
 // ======================================================
-// DISPLAY CUSTOMER, MEMBERSHIP AND PAYMENT RECORDS
+// DISPLAY RECORDS
 // ======================================================
 
 async function showRecords() {
+  const visibleMemberships = isTrainer()
+    ? memberships.filter(m => m.trainer_id === currentUser.id)
+    : memberships;
+
   const visibleCustomers = isTrainer()
     ? customers.filter(c =>
-        memberships.some(m =>
-          m.customer_id === c.id &&
-          m.trainer_id === currentUser.id
-        )
+        visibleMemberships.some(m => m.customer_id === c.id)
       )
     : customers;
 
@@ -697,29 +656,21 @@ async function showRecords() {
     visibleCustomers.length ? `
       <div style="overflow-x:auto">
         <table width="100%" cellpadding="10">
-          <thead>
+          <tr>
+            <th>Name</th>
+            <th>Mobile</th>
+            <th>Email</th>
+          </tr>
+          ${visibleCustomers.map(c => `
             <tr>
-              <th>Name</th>
-              <th>Mobile</th>
-              <th>Email</th>
+              <td>${safe(c.full_name)}</td>
+              <td>${safe(c.mobile)}</td>
+              <td>${safe(c.email)}</td>
             </tr>
-          </thead>
-          <tbody>
-            ${visibleCustomers.map(c => `
-              <tr>
-                <td>${safe(c.full_name)}</td>
-                <td>${safe(c.mobile)}</td>
-                <td>${safe(c.email)}</td>
-              </tr>
-            `).join("")}
-          </tbody>
+          `).join("")}
         </table>
       </div>
     ` : "No customers registered yet.";
-
-  const visibleMemberships = isTrainer()
-    ? memberships.filter(m => m.trainer_id === currentUser.id)
-    : memberships;
 
   const rows = await Promise.all(
     visibleMemberships.map(async m => {
@@ -755,22 +706,19 @@ async function showRecords() {
     visibleMemberships.length ? `
       <div style="overflow-x:auto">
         <table width="100%" cellpadding="10">
-          <thead>
-            <tr>
-              <th>Customer</th>
-              <th>Package</th>
-              <th>Allowed</th>
-              <th>Completed</th>
-              <th>Remaining</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>${rows.join("")}</tbody>
+          <tr>
+            <th>Customer</th>
+            <th>Package</th>
+            <th>Allowed</th>
+            <th>Completed</th>
+            <th>Remaining</th>
+            <th>Status</th>
+          </tr>
+          ${rows.join("")}
         </table>
       </div>
     ` : "No memberships registered yet.";
 
-  // Payment history
   const visiblePayments = isTrainer()
     ? payments.filter(p =>
         visibleMemberships.some(m => m.id === p.membership_id)
@@ -781,33 +729,24 @@ async function showRecords() {
     visiblePayments.length ? `
       <div style="overflow-x:auto">
         <table width="100%" cellpadding="10">
-          <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Payment Date</th>
+          </tr>
+          ${visiblePayments.map(p => `
             <tr>
-              <th>Customer</th>
-              <th>Amount</th>
-              <th>Status</th>
-              <th>Payment Date</th>
+              <td>${safe(getCustomer(p.customer_id)?.full_name || "Unknown")}</td>
+              <td>${money(p.amount)}</td>
+              <td>${safe(p.status)}</td>
+              <td>${safe(p.paid_at || p.created_at || "-")}</td>
             </tr>
-          </thead>
-          <tbody>
-            ${visiblePayments.map(p => {
-              const customer = getCustomer(p.customer_id);
-
-              return `
-                <tr>
-                  <td>${safe(customer?.full_name || "Unknown")}</td>
-                  <td>${money(p.amount)}</td>
-                  <td>${safe(p.status)}</td>
-                  <td>${safe(p.paid_at || p.created_at || "-")}</td>
-                </tr>
-              `;
-            }).join("")}
-          </tbody>
+          `).join("")}
         </table>
       </div>
     ` : "No payment records available.";
 }
-
 
 // ======================================================
 // END OF KSP ROYAL FITNESS SCRIPT
