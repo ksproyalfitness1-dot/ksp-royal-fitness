@@ -118,7 +118,467 @@
   </footer>
 
   <script>
-    // Replace these placeholders with your Supabase Project URL
+    // 
+const SUPABASE_URL = "https://tcpbywyrefsqhdpbwphk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_30Gg87ijNGOjgR2dGhf5AA_AVwkTByA";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const message = document.getElementById("message");
+const loginButton = document.getElementById("loginButton");
+
+let currentUser = null;
+let currentProfile = null;
+let customers = [];
+let packages = [];
+let memberships = [];
+
+const today = () => new Date().toLocaleDateString("en-CA");
+
+function safe(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#39;"
+  })[c]);
+}
+
+function money(value) {
+  return "₹" + Number(value || 0).toLocaleString("en-IN");
+}
+
+function showError(error) {
+  alert(error.message || "Something went wrong");
+}
+
+document.getElementById("loginForm").addEventListener(
+  "submit", async (event) => {
+    event.preventDefault();
+
+    loginButton.disabled = true;
+    loginButton.textContent = "Signing in...";
+    message.textContent = "";
+
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email: document.getElementById("email").value.trim(),
+      password: document.getElementById("password").value
+    });
+
+    loginButton.disabled = false;
+    loginButton.textContent = "Login";
+
+    if (error) {
+      message.textContent = error.message;
+      return;
+    }
+
+    currentUser = data.user;
+
+    const result = await supabaseClient
+      .from("profiles")
+      .select("full_name,mobile,role")
+      .eq("id", currentUser.id)
+      .single();
+
+    if (result.error) {
+      message.textContent =
+        "Login succeeded, but profile access failed: " +
+        result.error.message;
+      return;
+    }
+
+    currentProfile = result.data;
+
+    if (!["admin", "manager", "trainer"].includes(
+      String(currentProfile.role).toLowerCase()
+    )) {
+      message.textContent = "Your account does not have dashboard access.";
+      return;
+    }
+
+    document.getElementById("loginForm").style.display = "none";
+    document.querySelector("#login .section-title").textContent =
+      "Welcome, " + currentProfile.full_name;
+
+    createDashboard();
+    await loadDashboard();
+  }
+);
+
+function createDashboard() {
+  const isTrainer =
+    String(currentProfile.role).toLowerCase() === "trainer";
+
+  const section = document.createElement("section");
+  section.id = "ptDashboard";
+
+  section.innerHTML = `
+    <h2 class="section-title">KSP Royal Fitness PT Dashboard</h2>
+
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <h3>Welcome ${safe(currentProfile.full_name)}</h3>
+      <button id="logoutBtn" class="btn">Logout</button>
+    </div>
+
+    <div class="cards" style="margin-top:25px">
+      <div class="card"><h3>Total Customers</h3>
+        <h2 id="totalCustomers">0</h2></div>
+      <div class="card"><h3>Active Memberships</h3>
+        <h2 id="activeMemberships">0</h2></div>
+      <div class="card"><h3>Total Collections</h3>
+        <h2 id="totalCollections">₹0</h2></div>
+      <div class="card"><h3>Pending Payments</h3>
+        <h2 id="pendingPayments">₹0</h2></div>
+    </div>
+
+    ${!isTrainer ? `
+    <div class="card" style="margin-top:25px">
+      <h2>Register New Customer</h2>
+      <form id="customerForm">
+        <label>Customer Name</label>
+        <input id="customerName" required>
+        <label>Mobile Number</label>
+        <input id="customerMobile" required>
+        <label>Email</label>
+        <input id="customerEmail" type="email">
+        <label>Notes</label>
+        <input id="customerNotes">
+        <button class="btn" type="submit">Save Customer</button>
+      </form>
+    </div>
+
+    <div class="card" style="margin-top:25px">
+      <h2>Sell PT Package</h2>
+      <form id="saleForm">
+        <label>Select Customer</label>
+        <select id="saleCustomer" required></select>
+
+        <label>Select Package</label>
+        <select id="salePackage" required></select>
+
+        <label>Assign Trainer</label>
+        <select id="saleTrainer">
+          <option value="">No trainer assigned</option>
+        </select>
+
+        <label>Start Date</label>
+        <input type="date" id="saleDate" value="${today()}" required>
+
+        <label>Payment Status</label>
+        <select id="salePayment">
+          <option value="pending">Pending</option>
+          <option value="paid">Paid</option>
+        </select>
+
+        <button class="btn" type="submit">Save PT Sale</button>
+      </form>
+    </div>
+    ` : ""}
+
+    <div class="card" style="margin-top:25px">
+      <h2>Record Training Session</h2>
+      <form id="sessionForm">
+        <label>Customer / Membership</label>
+        <select id="sessionMembership" required></select>
+        <label>Session Date</label>
+        <input type="date" id="sessionDate" value="${today()}" required>
+        <label>Session Status</label>
+        <select id="sessionStatus">
+          <option value="completed">Completed</option>
+          <option value="scheduled">Scheduled</option>
+        </select>
+        <label>Notes</label>
+        <input id="sessionNotes">
+        <button class="btn" type="submit">Save Session</button>
+      </form>
+    </div>
+
+    <div class="card" style="margin-top:25px">
+      <h2>Membership & Session Records</h2>
+      <div id="membershipList">Loading...</div>
+    </div>
+
+    <div class="card" style="margin-top:25px">
+      <h2>Customer Records</h2>
+      <div id="customerList">Loading...</div>
+    </div>
+  `;
+
+  document.querySelector("#login").after(section);
+
+  document.getElementById("logoutBtn").onclick = async () => {
+    await supabaseClient.auth.signOut();
+    location.reload();
+  };
+
+  document.getElementById("sessionForm").onsubmit =
+    saveSession;
+
+  if (!isTrainer) {
+    document.getElementById("customerForm").onsubmit =
+      saveCustomer;
+    document.getElementById("saleForm").onsubmit =
+      saveSale;
+  }
+}
+
+async function loadDashboard() {
+  const results = await Promise.all([
+    supabaseClient.from("customers").select("*")
+      .order("created_at", { ascending: false }),
+    supabaseClient.from("packages").select("*")
+      .eq("active", true),
+    supabaseClient.from("memberships").select("*")
+      .order("created_at", { ascending: false }),
+    supabaseClient.from("payments").select("amount,status")
+  ]);
+
+  for (const result of results) {
+    if (result.error) {
+      showError(result.error);
+      return;
+    }
+  }
+
+  customers = results[0].data || [];
+  packages = results[1].data || [];
+  memberships = results[2].data || [];
+
+  const payments = results[3].data || [];
+
+  document.getElementById("totalCustomers").textContent =
+    customers.length;
+
+  document.getElementById("activeMemberships").textContent =
+    memberships.filter(m => m.status === "active").length;
+
+  document.getElementById("totalCollections").textContent =
+    money(payments.filter(p => p.status === "paid")
+      .reduce((sum, p) => sum + Number(p.amount), 0));
+
+  document.getElementById("pendingPayments").textContent =
+    money(payments.filter(p => p.status === "pending")
+      .reduce((sum, p) => sum + Number(p.amount), 0));
+
+  if (currentProfile.role.toLowerCase() !== "trainer") {
+    document.getElementById("saleCustomer").innerHTML =
+      customers.map(c =>
+        `<option value="${safe(c.id)}">${safe(c.full_name)}
+        - ${safe(c.mobile)}</option>`
+      ).join("");
+
+    document.getElementById("salePackage").innerHTML =
+      packages.map(p =>
+        `<option value="${safe(p.id)}">
+        ${safe(p.name)} - ${money(p.price)}
+        (${p.monthly_sessions} sessions)</option>`
+      ).join("");
+
+    const trainers = await supabaseClient
+      .from("profiles")
+      .select("id,full_name")
+      .eq("role", "trainer");
+
+    if (trainers.error) {
+      showError(trainers.error);
+      return;
+    }
+
+    document.getElementById("saleTrainer").innerHTML =
+      '<option value="">No trainer assigned</option>' +
+      trainers.data.map(t =>
+        `<option value="${safe(t.id)}">${safe(t.full_name)}</option>`
+      ).join("");
+  }
+
+  const membershipOptions = await Promise.all(
+    memberships.filter(m => m.status === "active").map(async m => {
+      const customer = customers.find(c => c.id === m.customer_id);
+      const pkg = packages.find(p => p.id === m.package_id);
+
+      const count = await supabaseClient
+        .from("training_sessions")
+        .select("id", { count: "exact", head: true })
+        .eq("membership_id", m.id)
+        .eq("status", "completed");
+
+      const used = count.count || 0;
+      const remaining = Math.max(0, m.sessions_allowed - used);
+
+      return {
+        id: m.id,
+        label: `${customer?.full_name || "Customer"} - ${pkg?.name || "PT"} - ${remaining} sessions left`
+      };
+    })
+  );
+
+  document.getElementById("sessionMembership").innerHTML =
+    membershipOptions.map(m =>
+      `<option value="${safe(m.id)}">${safe(m.label)}</option>`
+    ).join("");
+
+  await showRecords();
+}
+
+async function saveCustomer(event) {
+  event.preventDefault();
+
+  const { error } = await supabaseClient.from("customers").insert({
+    full_name: document.getElementById("customerName").value.trim(),
+    mobile: document.getElementById("customerMobile").value.trim(),
+    email: document.getElementById("customerEmail").value.trim() || null,
+    notes: document.getElementById("customerNotes").value.trim() || null,
+    created_by: currentUser.id
+  });
+
+  if (error) return showError(error);
+
+  alert("Customer registered successfully!");
+  event.target.reset();
+  await loadDashboard();
+}
+
+async function saveSale(event) {
+  event.preventDefault();
+
+  const customerId = document.getElementById("saleCustomer").value;
+  const packageId = document.getElementById("salePackage").value;
+  const trainerId = document.getElementById("saleTrainer").value || null;
+  const startDate = document.getElementById("saleDate").value;
+  const paymentStatus = document.getElementById("salePayment").value;
+
+  const pkg = packages.find(p => p.id === packageId);
+  if (!pkg) return alert("Please select a valid package.");
+
+  const end = new Date(startDate + "T12:00:00");
+  end.setDate(end.getDate() + Number(pkg.duration_days));
+
+  const endDate = [
+    end.getFullYear(),
+    String(end.getMonth() + 1).padStart(2, "0"),
+    String(end.getDate()).padStart(2, "0")
+  ].join("-");
+
+  const { data: membership, error } = await supabaseClient
+    .from("memberships")
+    .insert({
+      customer_id: customerId,
+      trainer_id: trainerId,
+      package_id: packageId,
+      start_date: startDate,
+      end_date: endDate,
+      status: "active",
+      sessions_allowed: pkg.monthly_sessions
+    })
+    .select()
+    .single();
+
+  if (error) return showError(error);
+
+  const payment = await supabaseClient.from("payments").insert({
+    customer_id: customerId,
+    membership_id: membership.id,
+    gateway: "manual",
+    amount: pkg.price,
+    status: paymentStatus,
+    paid_at: paymentStatus === "paid" ? new Date().toISOString() : null
+  });
+
+  if (payment.error) {
+    alert("Membership saved, but payment record failed: " +
+      payment.error.message);
+    return;
+  }
+
+  alert("PT sale recorded successfully!");
+  event.target.reset();
+  document.getElementById("saleDate").value = today();
+  await loadDashboard();
+}
+
+async function saveSession(event) {
+  event.preventDefault();
+
+  const membershipId =
+    document.getElementById("sessionMembership").value;
+
+  const membership = memberships.find(m => m.id === membershipId);
+  if (!membership) return alert("No active membership selected.");
+
+  const { error } = await supabaseClient
+    .from("training_sessions")
+    .insert({
+      membership_id: membership.id,
+      customer_id: membership.customer_id,
+      trainer_id: currentUser.id,
+      session_date: document.getElementById("sessionDate").value,
+      status: document.getElementById("sessionStatus").value,
+      notes: document.getElementById("sessionNotes").value.trim() || null
+    });
+
+  if (error) return showError(error);
+
+  alert("Training session saved!");
+  event.target.reset();
+  document.getElementById("sessionDate").value = today();
+  await loadDashboard();
+}
+
+async function showRecords() {
+  document.getElementById("customerList").innerHTML =
+    customers.length ? `
+      <div style="overflow-x:auto">
+      <table width="100%" cellpadding="10">
+        <tr><th>Name</th><th>Mobile</th><th>Email</th></tr>
+        ${customers.map(c => `
+          <tr>
+            <td>${safe(c.full_name)}</td>
+            <td>${safe(c.mobile)}</td>
+            <td>${safe(c.email)}</td>
+          </tr>
+        `).join("")}
+      </table></div>
+    ` : "No customers registered yet.";
+
+  const rows = await Promise.all(memberships.map(async m => {
+    const customer = customers.find(c => c.id === m.customer_id);
+    const pkg = packages.find(p => p.id === m.package_id);
+
+    const result = await supabaseClient
+      .from("training_sessions")
+      .select("id", { count: "exact", head: true })
+      .eq("membership_id", m.id)
+      .eq("status", "completed");
+
+    const completed = result.count || 0;
+    return `
+      <tr>
+        <td>${safe(customer?.full_name || "Unknown")}</td>
+        <td>${safe(pkg?.name || "Package")}</td>
+        <td>${m.sessions_allowed}</td>
+        <td>${completed}</td>
+        <td>${Math.max(0, m.sessions_allowed - completed)}</td>
+        <td>${safe(m.status)}</td>
+      </tr>
+    `;
+  }));
+
+  document.getElementById("membershipList").innerHTML =
+    memberships.length ? `
+      <div style="overflow-x:auto">
+      <table width="100%" cellpadding="10">
+        <tr>
+          <th>Customer</th><th>Package</th>
+          <th>Allowed</th><th>Completed</th>
+          <th>Remaining</th><th>Status</th>
+        </tr>
+        ${rows.join("")}
+      </table></div>
+    ` : "No memberships registered yet.";
+}
+
     // and Publishable (or legacy anon public) key.
     const SUPABASE_URL = "https://tcpbywyrefsqhdpbwphk.supabase.co";
     const SUPABASE_KEY = "sb_publishable_30Gg87ijNGOjgR2dGhf5AA_AVwkTByA";
