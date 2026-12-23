@@ -1,192 +1,11 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KSP Royal Fitness | PT Management</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f3f5f9;color:#202938}
-header{background:#111827;color:white;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
-header h2{margin:0;color:#fbbf24}
-.container{max-width:1200px;margin:auto;padding:22px}
-.card{background:white;padding:20px;border-radius:12px;margin-bottom:18px;box-shadow:0 2px 10px #0000000d}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
-.stat{font-size:27px;font-weight:bold;color:#d97706;margin-top:10px}
-input,select,textarea{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:7px;margin:7px 0 14px;font-size:15px}
-button{background:#d97706;color:white;border:0;padding:11px 17px;border-radius:7px;cursor:pointer;font-weight:bold}
-button:hover{background:#b45309}
-button.secondary{background:#374151}
-button.danger{background:#b91c1c}
-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-nav button{background:#374151}
-nav button.active{background:#d97706}
-.section{display:none}
-.section.active{display:block}
-table{width:100%;border-collapse:collapse;min-width:650px}
-th,td{text-align:left;padding:12px;border-bottom:1px solid #e5e7eb}
-th{background:#f9fafb}
-.table-wrap{overflow-x:auto}
-.login{max-width:420px;margin:70px auto}
-.small{color:#6b7280;font-size:13px}
-.message{padding:12px;border-radius:7px;margin:10px 0;display:none}
-.error{background:#fee2e2;color:#991b1b}
-.success{background:#dcfce7;color:#166534}
-@media(max-width:600px){.container{padding:12px}.card{padding:15px}header{gap:10px}}
-</style>
-</head>
-<body>
+/* =====================================================
+   KSP ROYAL FITNESS
+   PT SALES & TRAINING MANAGEMENT SYSTEM
+   Supabase JavaScript - Complete Version
+===================================================== */
 
-<header>
-  <h2>KSP ROYAL FITNESS</h2>
-  <div id="userInfo">PT MANAGEMENT SYSTEM</div>
-  <button id="logoutBtn" class="secondary" style="display:none" onclick="logout()">Logout</button>
-</header>
-
-<div class="container">
-
-<div id="loginSection" class="card login">
-  <h2>Manager / Trainer Login</h2>
-  <p class="small">Login using your registered email and password.</p>
-  <div id="loginMessage" class="message error"></div>
-  <form id="loginForm">
-    <label>Email</label>
-    <input id="loginEmail" type="email" required>
-    <label>Password</label>
-    <input id="loginPassword" type="password" required>
-    <button type="submit" style="width:100%">Login</button>
-  </form>
-</div>
-
-<div id="dashboardSection" style="display:none">
-
-<nav>
-  <button class="active" onclick="showTab('dashboard',this)">Dashboard</button>
-  <button onclick="showTab('customers',this)">Customers</button>
-  <button onclick="showTab('sales',this)">PT Sales</button>
-  <button onclick="showTab('payments',this)">Payments</button>
-  <button onclick="showTab('sessions',this)">Sessions</button>
-</nav>
-
-<section id="dashboard" class="section active">
-  <h2>Dashboard</h2>
-  <div class="grid">
-    <div class="card">Total Customers<div class="stat" id="totalCustomers">0</div></div>
-    <div class="card">PT Memberships<div class="stat" id="totalMemberships">0</div></div>
-    <div class="card">Total Collection<div class="stat" id="totalCollection">₹0</div></div>
-    <div class="card">Pending Payments<div class="stat" id="pendingPayments">₹0</div></div>
-  </div>
-  <div class="card">
-    <h3>Recent PT Sales</h3>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Customer</th><th>Package</th><th>Start Date</th><th>Status</th></tr></thead>
-        <tbody id="recentSales"></tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<section id="customers" class="section">
-  <h2>Customer Registration</h2>
-  <div class="card">
-    <form id="customerForm">
-      <label>Customer Name</label>
-      <input id="customerName" required placeholder="Customer full name">
-      <label>Mobile Number</label>
-      <input id="customerMobile" required maxlength="15" placeholder="Mobile number">
-      <label>Email (optional)</label>
-      <input id="customerEmail" type="email" placeholder="Email address">
-      <label>Notes</label>
-      <textarea id="customerNotes" placeholder="Additional details"></textarea>
-      <button type="submit">Register Customer</button>
-    </form>
-  </div>
-  <div class="card">
-    <h3>Customer List</h3>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Name</th><th>Mobile</th><th>Email</th><th>Registered</th></tr></thead>
-        <tbody id="customerList"></tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<section id="sales" class="section">
-  <h2>New PT Sale</h2>
-  <div class="card">
-    <form id="saleForm">
-      <label>Select Customer</label>
-      <select id="saleCustomer" required></select>
-      <label>Select Package</label>
-      <select id="salePackage" required></select>
-      <label>Select Trainer</label>
-      <select id="saleTrainer"><option value="">Not assigned</option></select>
-      <label>Membership Start Date</label>
-      <input type="date" id="saleStartDate" required>
-      <label>Payment Status</label>
-      <select id="salePaymentStatus">
-        <option value="paid">Paid</option>
-        <option value="pending">Pending</option>
-      </select>
-      <button type="submit">Save PT Sale</button>
-    </form>
-  </div>
-</section>
-
-<section id="payments" class="section">
-  <h2>Payment Records</h2>
-  <div class="card">
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Customer</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
-        <tbody id="paymentList"></tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<section id="sessions" class="section">
-  <h2>Training Session Tracking</h2>
-  <div class="card">
-    <form id="sessionForm">
-      <label>Customer Membership</label>
-      <select id="sessionMembership" required></select>
-      <label>Session Date</label>
-      <input type="date" id="sessionDate" required>
-      <label>Session Status</label>
-      <select id="sessionStatus">
-        <option value="completed">Completed</option>
-        <option value="scheduled">Scheduled</option>
-        <option value="missed">Missed</option>
-      </select>
-      <label>Notes</label>
-      <textarea id="sessionNotes"></textarea>
-      <button type="submit">Save Session</button>
-    </form>
-  </div>
-  <div class="card">
-    <h3>Training History</h3>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Customer</th><th>Date</th><th>Status</th><th>Notes</th></tr></thead>
-        <tbody id="sessionList"></tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<div id="appMessage" class="message"></div>
-</div>
-</div>
-
-<script>
-// ======================================
-// KSP ROYAL FITNESS - SUPABASE SETTINGS
-// ======================================
+/* 1. SUPABASE CONNECTION */
 
 const SUPABASE_URL = "https://tcpbywyrefsqhdpbwphk.supabase.co";
 
@@ -194,12 +13,15 @@ const SUPABASE_ANON_KEY =
 "sb_publishable_30Gg87ijNGOjgR2dGhf5AA_AVwkTByA";
 
 const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
 );
+
+/* 2. GLOBAL VARIABLES */
 
 let currentUser = null;
 let currentProfile = null;
+
 let customers = [];
 let packages = [];
 let trainers = [];
@@ -207,450 +29,572 @@ let memberships = [];
 let payments = [];
 let sessions = [];
 
-// Always return a valid YYYY-MM-DD date.
+/* 3. COMMON FUNCTIONS */
+
 function today() {
-  const d = new Date();
-  const year = d.getFullYear();
-  const month = String(d.getMonth()+1).padStart(2,"0");
-  const day = String(d.getDate()).padStart(2,"0");
-  return `${year}-${month}-${day}`;
+    const d = new Date();
+
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
 }
 
-function money(value) {
-  return "₹" + Number(value || 0).toLocaleString("en-IN");
-}
-
-function showMessage(message, type="success") {
-  const el = document.getElementById("appMessage");
-  el.textContent = message;
-  el.className = "message " + type;
-  el.style.display = "block";
-  window.scrollTo({top:0,behavior:"smooth"});
-}
-
-function showLoginError(message) {
-  const el = document.getElementById("loginMessage");
-  el.textContent = message;
-  el.style.display = "block";
+function money(amount) {
+    return "₹" + Number(amount || 0).toLocaleString("en-IN");
 }
 
 function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  })[c]);
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
 }
 
-function showTab(tab, button) {
-  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
-  document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
-  document.getElementById(tab).classList.add("active");
-  button.classList.add("active");
+function showMessage(message, type = "success") {
+    const element = document.getElementById("appMessage");
+
+    if (!element) {
+        alert(message);
+        return;
+    }
+
+    element.textContent = message;
+    element.className = "message " + type;
+    element.style.display = "block";
 }
 
-function setLoggedInUI(profile) {
-  document.getElementById("loginSection").style.display = "none";
-  document.getElementById("dashboardSection").style.display = "block";
-  document.getElementById("logoutBtn").style.display = "inline-block";
-  document.getElementById("userInfo").textContent =
-    profile?.full_name || currentUser.email;
+function showLoginError(message) {
+    const element = document.getElementById("loginMessage");
+
+    if (element) {
+        element.textContent = message;
+        element.style.display = "block";
+    } else {
+        alert(message);
+    }
 }
+
+/* 4. LOGIN AND LOGOUT */
 
 function setLoggedOutUI() {
-  document.getElementById("loginSection").style.display = "block";
-  document.getElementById("dashboardSection").style.display = "none";
-  document.getElementById("logoutBtn").style.display = "none";
-  document.getElementById("userInfo").textContent = "PT MANAGEMENT SYSTEM";
+    document.getElementById("loginSection").style.display = "block";
+    document.getElementById("dashboardSection").style.display = "none";
+    document.getElementById("logoutBtn").style.display = "none";
 }
 
-// ======================================
-// LOGIN
-// ======================================
+function setLoggedInUI() {
+    document.getElementById("loginSection").style.display = "none";
+    document.getElementById("dashboardSection").style.display = "block";
+    document.getElementById("logoutBtn").style.display = "inline-block";
 
-document.getElementById("loginForm").addEventListener("submit", async e => {
-  e.preventDefault();
+    document.getElementById("userInfo").textContent =
+        currentProfile.full_name || currentProfile.mobile || currentUser.email;
+}
 
-  const email = document.getElementById("loginEmail").value.trim();
-  const password = document.getElementById("loginPassword").value;
+document.getElementById("loginForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
 
-  const {data,error} = await db.auth.signInWithPassword({
-    email,password
-  });
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
 
-  if(error) {
-    showLoginError(error.message);
-    return;
-  }
+    const { data, error } = await db.auth.signInWithPassword({
+        email: email,
+        password: password
+    });
 
-  currentUser = data.user;
-  await initializeApp();
+    if (error) {
+        showLoginError(error.message);
+        return;
+    }
+
+    currentUser = data.user;
+
+    await initializeApp();
 });
 
 async function logout() {
-  await db.auth.signOut();
-  currentUser = null;
-  currentProfile = null;
-  setLoggedOutUI();
+    const { error } = await db.auth.signOut();
+
+    if (error) {
+        showMessage(error.message, "error");
+        return;
+    }
+
+    currentUser = null;
+    currentProfile = null;
+
+    setLoggedOutUI();
 }
 
-// ======================================
-// INITIALIZE
-// ======================================
+/* 5. PROFILE CHECK
+   Actual profiles columns:
+   id, full_name, mobile, role, created_at
+*/
+
+async function loadProfile() {
+    const { data, error } = await db
+        .from("profiles")
+        .select("id,full_name,mobile,role,created_at")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+
+    if (error) {
+        throw new Error("Profile loading failed: " + error.message);
+    }
+
+    if (!data) {
+        throw new Error(
+            "Your login exists, but your profile is missing. " +
+            "Create the matching profile in Supabase SQL Editor."
+        );
+    }
+
+    if (!["admin", "manager", "trainer"].includes(data.role)) {
+        throw new Error("Your account does not have website access.");
+    }
+
+    currentProfile = data;
+}
+
+/* 6. WEBSITE INITIALIZATION */
 
 async function initializeApp() {
-  if(!currentUser) return;
+    try {
+        await loadProfile();
 
-  const {data:profile,error} = await db
-    .from("profiles")
-    .select("*")
-    .eq("id",currentUser.id)
-    .maybeSingle();
+        setLoggedInUI();
 
-  if(error || !profile) {
-    await db.auth.signOut();
-    currentUser = null;
-    setLoggedOutUI();
-    showLoginError("Profile not found. Contact your administrator.");
-    return;
-  }
+        document.getElementById("saleStartDate").value = today();
+        document.getElementById("sessionDate").value = today();
 
-  if(!["admin","manager","trainer"].includes(profile.role)) {
-    await db.auth.signOut();
-    currentUser = null;
-    setLoggedOutUI();
-    showLoginError("You do not have permission to access this website.");
-    return;
-  }
+        await loadDashboard();
 
-  currentProfile = profile;
-  setLoggedInUI(profile);
+    } catch (error) {
+        console.error(error);
 
-  document.getElementById("saleStartDate").value = today();
-  document.getElementById("sessionDate").value = today();
+        await db.auth.signOut();
 
-  await loadDashboard();
+        currentUser = null;
+        currentProfile = null;
+
+        setLoggedOutUI();
+        showLoginError(error.message);
+    }
 }
 
-// ======================================
-// LOAD DATABASE
-// ======================================
+/* 7. LOAD ALL DATABASE RECORDS */
 
 async function loadDashboard() {
-  try {
-    const results = await Promise.all([
-      db.from("customers").select("*").order("created_at",{ascending:false}),
-      db.from("packages").select("*").eq("active",true),
-      db.from("profiles").select("*").eq("role","trainer"),
-      db.from("memberships")
-        .select("*, customers(full_name,mobile), packages(name,price,monthly_sessions)")
-        .order("created_at",{ascending:false}),
-      db.from("payments")
-        .select("*, customers(full_name)")
-        .order("created_at",{ascending:false}),
-      db.from("training_sessions")
-        .select("*, customers(full_name)")
-        .order("session_date",{ascending:false})
-    ]);
+    try {
+        const [
+            customerResult,
+            packageResult,
+            trainerResult,
+            membershipResult,
+            paymentResult,
+            sessionResult
+        ] = await Promise.all([
 
-    const names = [
-      "Customers","Packages","Trainers",
-      "Memberships","Payments","Sessions"
-    ];
+            db.from("customers")
+                .select("*")
+                .order("created_at", { ascending: false }),
 
-    results.forEach((r,i) => {
-      if(r.error) throw new Error(names[i]+": "+r.error.message);
-    });
+            db.from("packages")
+                .select("*")
+                .eq("active", true),
 
-    customers = results[0].data || [];
-    packages = results[1].data || [];
-    trainers = results[2].data || [];
-    memberships = results[3].data || [];
-    payments = results[4].data || [];
-    sessions = results[5].data || [];
+            db.from("profiles")
+                .select("id,full_name,mobile,role")
+                .eq("role", "trainer"),
 
-    renderDashboard();
-    renderCustomers();
-    renderSalesOptions();
-    renderPayments();
-    renderSessions();
+            db.from("memberships")
+                .select("*,customers(full_name,mobile),packages(name,price,monthly_sessions)"),
 
-  } catch(error) {
-    showMessage(error.message,"error");
-  }
+            db.from("payments")
+                .select("*,customers(full_name)")
+                .order("created_at", { ascending: false }),
+
+            db.from("training_sessions")
+                .select("*,customers(full_name)")
+                .order("session_date", { ascending: false })
+        ]);
+
+        const results = [
+            customerResult,
+            packageResult,
+            trainerResult,
+            membershipResult,
+            paymentResult,
+            sessionResult
+        ];
+
+        for (const result of results) {
+            if (result.error) {
+                throw result.error;
+            }
+        }
+
+        customers = customerResult.data || [];
+        packages = packageResult.data || [];
+        trainers = trainerResult.data || [];
+        memberships = membershipResult.data || [];
+        payments = paymentResult.data || [];
+        sessions = sessionResult.data || [];
+
+        renderDashboard();
+        renderCustomers();
+        renderSalesOptions();
+        renderPayments();
+        renderSessions();
+
+    } catch (error) {
+        console.error(error);
+        showMessage(error.message, "error");
+    }
 }
 
-// ======================================
-// DASHBOARD
-// ======================================
+/* 8. DASHBOARD */
 
 function renderDashboard() {
-  document.getElementById("totalCustomers").textContent = customers.length;
-  document.getElementById("totalMemberships").textContent = memberships.length;
+    document.getElementById("totalCustomers").textContent =
+        customers.length;
 
-  const paid = payments
-    .filter(p => p.status === "paid")
-    .reduce((sum,p) => sum + Number(p.amount || 0),0);
+    document.getElementById("totalMemberships").textContent =
+        memberships.length;
 
-  const pending = payments
-    .filter(p => p.status === "pending")
-    .reduce((sum,p) => sum + Number(p.amount || 0),0);
+    const collected = payments
+        .filter(p => p.status === "paid")
+        .reduce((total, p) => total + Number(p.amount || 0), 0);
 
-  document.getElementById("totalCollection").textContent = money(paid);
-  document.getElementById("pendingPayments").textContent = money(pending);
+    const pending = payments
+        .filter(p => p.status === "pending")
+        .reduce((total, p) => total + Number(p.amount || 0), 0);
 
-  document.getElementById("recentSales").innerHTML =
-    memberships.slice(0,10).map(m => `
-      <tr>
-        <td>${escapeHTML(m.customers?.full_name)}</td>
-        <td>${escapeHTML(m.packages?.name)}</td>
-        <td>${escapeHTML(m.start_date)}</td>
-        <td>${escapeHTML(m.status)}</td>
-      </tr>
-    `).join("") || `<tr><td colspan="4">No sales available</td></tr>`;
+    document.getElementById("totalCollection").textContent =
+        money(collected);
+
+    document.getElementById("pendingPayments").textContent =
+        money(pending);
+
+    const recent = document.getElementById("recentSales");
+
+    recent.innerHTML = memberships.slice(0, 10).map(m => `
+        <tr>
+            <td>${escapeHTML(m.customers?.full_name)}</td>
+            <td>${escapeHTML(m.packages?.name)}</td>
+            <td>${escapeHTML(m.start_date)}</td>
+            <td>${escapeHTML(m.status)}</td>
+        </tr>
+    `).join("") || `
+        <tr><td colspan="4">No PT sales found</td></tr>
+    `;
 }
 
-// ======================================
-// CUSTOMER REGISTRATION
-// ======================================
+/* 9. CUSTOMER REGISTRATION */
 
-document.getElementById("customerForm").addEventListener("submit",saveCustomer);
+document.getElementById("customerForm")
+    .addEventListener("submit", saveCustomer);
 
 async function saveCustomer(event) {
-  event.preventDefault();
+    event.preventDefault();
 
-  const customer = {
-    full_name:document.getElementById("customerName").value.trim(),
-    mobile:document.getElementById("customerMobile").value.trim(),
-    email:document.getElementById("customerEmail").value.trim() || null,
-    notes:document.getElementById("customerNotes").value.trim() || null,
-    created_by:currentUser.id
-  };
+    const customer = {
+        full_name: document.getElementById("customerName").value.trim(),
+        mobile: document.getElementById("customerMobile").value.trim(),
+        email: document.getElementById("customerEmail").value.trim() || null,
+        notes: document.getElementById("customerNotes").value.trim() || null,
+        created_by: currentUser.id
+    };
 
-  const {error} = await db.from("customers").insert(customer);
+    if (!customer.full_name || !customer.mobile) {
+        showMessage("Enter customer name and mobile number.", "error");
+        return;
+    }
 
-  if(error) {
-    showMessage(error.message,"error");
-    return;
-  }
+    const { error } = await db
+        .from("customers")
+        .insert(customer);
 
-  event.target.reset();
-  showMessage("Customer registered successfully!");
-  await loadDashboard();
+    if (error) {
+        showMessage(error.message, "error");
+        return;
+    }
+
+    event.target.reset();
+
+    showMessage("Customer registered successfully!");
+
+    await loadDashboard();
 }
 
 function renderCustomers() {
-  document.getElementById("customerList").innerHTML =
-    customers.map(c => `
-      <tr>
-        <td>${escapeHTML(c.full_name)}</td>
-        <td>${escapeHTML(c.mobile)}</td>
-        <td>${escapeHTML(c.email || "-")}</td>
-        <td>${escapeHTML(c.created_at?.slice(0,10) || "-")}</td>
-      </tr>
-    `).join("") || `<tr><td colspan="4">No customers found</td></tr>`;
+    document.getElementById("customerList").innerHTML =
+        customers.map(c => `
+            <tr>
+                <td>${escapeHTML(c.full_name)}</td>
+                <td>${escapeHTML(c.mobile)}</td>
+                <td>${escapeHTML(c.email || "-")}</td>
+                <td>${escapeHTML(c.created_at?.slice(0, 10) || "-")}</td>
+            </tr>
+        `).join("") || `
+            <tr><td colspan="4">No customers found</td></tr>
+        `;
 }
 
-// ======================================
-// PT SALES
-// ======================================
+/* 10. PACKAGE AND TRAINER SELECTION */
 
 function renderSalesOptions() {
-  document.getElementById("saleCustomer").innerHTML =
-    `<option value="">Select customer</option>` +
-    customers.map(c =>
-      `<option value="${c.id}">${escapeHTML(c.full_name)} - ${escapeHTML(c.mobile)}</option>`
-    ).join("");
+    document.getElementById("saleCustomer").innerHTML =
+        `<option value="">Select customer</option>` +
+        customers.map(c => `
+            <option value="${c.id}">
+                ${escapeHTML(c.full_name)} - ${escapeHTML(c.mobile)}
+            </option>
+        `).join("");
 
-  document.getElementById("salePackage").innerHTML =
-    `<option value="">Select package</option>` +
-    packages.map(p =>
-      `<option value="${p.id}">${escapeHTML(p.name)} - ${money(p.price)} (${p.monthly_sessions} sessions/month)</option>`
-    ).join("");
+    document.getElementById("salePackage").innerHTML =
+        `<option value="">Select package</option>` +
+        packages.map(p => `
+            <option value="${p.id}">
+                ${escapeHTML(p.name)} - ${money(p.price)}
+                (${p.monthly_sessions} sessions/month)
+            </option>
+        `).join("");
 
-  document.getElementById("saleTrainer").innerHTML =
-    `<option value="">Not assigned</option>` +
-    trainers.map(t =>
-      `<option value="${t.id}">${escapeHTML(t.full_name)}</option>`
-    ).join("");
+    document.getElementById("saleTrainer").innerHTML =
+        `<option value="">Not assigned</option>` +
+        trainers.map(t => `
+            <option value="${t.id}">
+                ${escapeHTML(t.full_name)}
+            </option>
+        `).join("");
 
-  document.getElementById("sessionMembership").innerHTML =
-    `<option value="">Select membership</option>` +
-    memberships.map(m =>
-      `<option value="${m.id}">${escapeHTML(m.customers?.full_name)} - ${escapeHTML(m.packages?.name)}</option>`
-    ).join("");
+    document.getElementById("sessionMembership").innerHTML =
+        `<option value="">Select membership</option>` +
+        memberships.map(m => `
+            <option value="${m.id}">
+                ${escapeHTML(m.customers?.full_name)} -
+                ${escapeHTML(m.packages?.name)}
+            </option>
+        `).join("");
 }
 
-document.getElementById("saleForm").addEventListener("submit",saveSale);
+/* 11. SAVE PT SALE */
+
+document.getElementById("saleForm")
+    .addEventListener("submit", saveSale);
 
 async function saveSale(event) {
-  event.preventDefault();
+    event.preventDefault();
 
-  const customerId = document.getElementById("saleCustomer").value;
-  const packageId = document.getElementById("salePackage").value;
-  const trainerId = document.getElementById("saleTrainer").value || null;
-  const startDate = document.getElementById("saleStartDate").value;
-  const paymentStatus = document.getElementById("salePaymentStatus").value;
+    const customerId =
+        document.getElementById("saleCustomer").value;
 
-  const selectedPackage = packages.find(p => p.id === packageId);
+    const packageId =
+        document.getElementById("salePackage").value;
 
-  if(!selectedPackage) {
-    showMessage("Please select a valid package.","error");
-    return;
-  }
+    const trainerId =
+        document.getElementById("saleTrainer").value || null;
 
-  const start = new Date(startDate + "T12:00:00");
-  const end = new Date(start);
-  end.setDate(end.getDate() + Number(selectedPackage.duration_days || 30));
+    const startDate =
+        document.getElementById("saleStartDate").value;
 
-  const endDate = [
-    end.getFullYear(),
-    String(end.getMonth()+1).padStart(2,"0"),
-    String(end.getDate()).padStart(2,"0")
-  ].join("-");
+    const paymentStatus =
+        document.getElementById("salePaymentStatus").value;
 
-  const {data:membership,error:membershipError} = await db
-    .from("memberships")
-    .insert({
-      customer_id:customerId,
-      trainer_id:trainerId,
-      package_id:packageId,
-      start_date:startDate,
-      end_date:endDate,
-      status:"active",
-      sessions_allowed:Number(selectedPackage.monthly_sessions)
-    })
-    .select()
-    .single();
+    const selectedPackage =
+        packages.find(p => p.id === packageId);
 
-  if(membershipError) {
-    showMessage(membershipError.message,"error");
-    return;
-  }
+    if (!selectedPackage || !customerId || !startDate) {
+        showMessage("Please complete all required sale details.", "error");
+        return;
+    }
 
-  const {error:paymentError} = await db.from("payments").insert({
-    customer_id:customerId,
-    membership_id:membership.id,
-    amount:Number(selectedPackage.price),
-    status:paymentStatus,
-    gateway:"manual",
-    paid_at:paymentStatus === "paid" ? new Date().toISOString() : null
-  });
+    const start = new Date(startDate + "T12:00:00");
 
-  if(paymentError) {
-    showMessage(
-      "Membership saved, but payment record failed: " + paymentError.message,
-      "error"
-    );
+    const end = new Date(start);
+    end.setDate(end.getDate() + Number(selectedPackage.duration_days || 30));
+
+    const endDate = [
+        end.getFullYear(),
+        String(end.getMonth() + 1).padStart(2, "0"),
+        String(end.getDate()).padStart(2, "0")
+    ].join("-");
+
+    const { data: membership, error: membershipError } = await db
+        .from("memberships")
+        .insert({
+            customer_id: customerId,
+            trainer_id: trainerId,
+            package_id: packageId,
+            start_date: startDate,
+            end_date: endDate,
+            status: "active",
+            sessions_allowed: Number(selectedPackage.monthly_sessions)
+        })
+        .select()
+        .single();
+
+    if (membershipError) {
+        showMessage(membershipError.message, "error");
+        return;
+    }
+
+    const { error: paymentError } = await db
+        .from("payments")
+        .insert({
+            customer_id: customerId,
+            membership_id: membership.id,
+            amount: Number(selectedPackage.price),
+            status: paymentStatus,
+            gateway: "manual",
+            paid_at: paymentStatus === "paid"
+                ? new Date().toISOString()
+                : null
+        });
+
+    if (paymentError) {
+        showMessage(
+            "Membership saved, but payment failed: " + paymentError.message,
+            "error"
+        );
+
+        await loadDashboard();
+        return;
+    }
+
+    event.target.reset();
+
+    document.getElementById("saleStartDate").value = today();
+
+    showMessage("PT sale saved successfully!");
+
     await loadDashboard();
-    return;
-  }
-
-  event.target.reset();
-  document.getElementById("saleStartDate").value = today();
-
-  showMessage("PT sale saved successfully!");
-  await loadDashboard();
 }
 
-// ======================================
-// PAYMENTS
-// ======================================
+/* 12. PAYMENT RECORDS */
 
 function renderPayments() {
-  document.getElementById("paymentList").innerHTML =
-    payments.map(p => `
-      <tr>
-        <td>${escapeHTML(p.customers?.full_name)}</td>
-        <td>${money(p.amount)}</td>
-        <td>${escapeHTML(p.status)}</td>
-        <td>${escapeHTML(p.created_at?.slice(0,10) || "-")}</td>
-      </tr>
-    `).join("") || `<tr><td colspan="4">No payment records</td></tr>`;
+    document.getElementById("paymentList").innerHTML =
+        payments.map(p => `
+            <tr>
+                <td>${escapeHTML(p.customers?.full_name)}</td>
+                <td>${money(p.amount)}</td>
+                <td>${escapeHTML(p.status)}</td>
+                <td>${escapeHTML(p.created_at?.slice(0, 10) || "-")}</td>
+            </tr>
+        `).join("") || `
+            <tr><td colspan="4">No payment records</td></tr>
+        `;
 }
 
-// ======================================
-// TRAINING SESSION TRACKING
-// ======================================
+/* 13. TRAINING SESSION RECORDS */
 
-document.getElementById("sessionForm").addEventListener("submit",saveSession);
+document.getElementById("sessionForm")
+    .addEventListener("submit", saveSession);
 
 async function saveSession(event) {
-  event.preventDefault();
+    event.preventDefault();
 
-  const membershipId = document.getElementById("sessionMembership").value;
-  const membership = memberships.find(m => m.id === membershipId);
+    const membershipId =
+        document.getElementById("sessionMembership").value;
 
-  if(!membership) {
-    showMessage("Please select a membership.","error");
-    return;
-  }
+    const membership =
+        memberships.find(m => m.id === membershipId);
 
-  const {error} = await db.from("training_sessions").insert({
-    membership_id:membership.id,
-    customer_id:membership.customer_id,
-    trainer_id:membership.trainer_id || null,
-    session_date:document.getElementById("sessionDate").value,
-    status:document.getElementById("sessionStatus").value,
-    notes:document.getElementById("sessionNotes").value.trim() || null
-  });
+    if (!membership) {
+        showMessage("Select a valid membership.", "error");
+        return;
+    }
 
-  if(error) {
-    showMessage(error.message,"error");
-    return;
-  }
+    const { error } = await db
+        .from("training_sessions")
+        .insert({
+            membership_id: membership.id,
+            customer_id: membership.customer_id,
+            trainer_id: membership.trainer_id || null,
+            session_date: document.getElementById("sessionDate").value,
+            status: document.getElementById("sessionStatus").value,
+            notes: document.getElementById("sessionNotes").value.trim() || null
+        });
 
-  event.target.reset();
-  document.getElementById("sessionDate").value = today();
+    if (error) {
+        showMessage(error.message, "error");
+        return;
+    }
 
-  showMessage("Training session recorded successfully!");
-  await loadDashboard();
+    event.target.reset();
+
+    document.getElementById("sessionDate").value = today();
+
+    showMessage("Training session recorded successfully!");
+
+    await loadDashboard();
 }
 
 function renderSessions() {
-  document.getElementById("sessionList").innerHTML =
-    sessions.map(s => `
-      <tr>
-        <td>${escapeHTML(s.customers?.full_name)}</td>
-        <td>${escapeHTML(s.session_date)}</td>
-        <td>${escapeHTML(s.status)}</td>
-        <td>${escapeHTML(s.notes || "-")}</td>
-      </tr>
-    `).join("") || `<tr><td colspan="4">No sessions recorded</td></tr>`;
+    document.getElementById("sessionList").innerHTML =
+        sessions.map(s => `
+            <tr>
+                <td>${escapeHTML(s.customers?.full_name)}</td>
+                <td>${escapeHTML(s.session_date)}</td>
+                <td>${escapeHTML(s.status)}</td>
+                <td>${escapeHTML(s.notes || "-")}</td>
+            </tr>
+        `).join("") || `
+            <tr><td colspan="4">No training sessions found</td></tr>
+        `;
 }
 
-// ======================================
-// RESTORE EXISTING LOGIN SESSION
-// ======================================
+/* 14. NAVIGATION */
+
+function showTab(tab, button) {
+    document.querySelectorAll(".section").forEach(section => {
+        section.classList.remove("active");
+    });
+
+    document.querySelectorAll("nav button").forEach(btn => {
+        btn.classList.remove("active");
+    });
+
+    document.getElementById(tab).classList.add("active");
+
+    button.classList.add("active");
+}
+
+/* 15. RESTORE LOGIN SESSION */
 
 async function startWebsite() {
-  const {data,error} = await db.auth.getSession();
+    const { data, error } = await db.auth.getSession();
 
-  if(error) {
-    showLoginError(error.message);
-    return;
-  }
+    if (error) {
+        showLoginError(error.message);
+        return;
+    }
 
-  if(data.session) {
-    currentUser = data.session.user;
-    await initializeApp();
-  } else {
-    setLoggedOutUI();
-  }
+    if (data.session) {
+        currentUser = data.session.user;
+        await initializeApp();
+    } else {
+        setLoggedOutUI();
+    }
 }
 
-db.auth.onAuthStateChange((event,session) => {
-  if(event === "SIGNED_OUT") {
-    currentUser = null;
-    currentProfile = null;
-    setLoggedOutUI();
-  }
+/* 16. AUTHENTICATION LISTENER */
+
+db.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT") {
+        currentUser = null;
+        currentProfile = null;
+        setLoggedOutUI();
+    }
 });
 
-startWebsite();
+/* 17. START WEBSITE */
 
-</script>
-</body>
-</html>
+startWebsite();
